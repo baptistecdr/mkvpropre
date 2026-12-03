@@ -112,8 +112,14 @@ def content_verdicts(tracks: list[Track], media: MediaFile, cfg: Config) -> dict
             if rel is not None and len(counts) > 1:
                 reason += f", {rel:.0%} of fullest"
             reasons.append(reason)
-            forced = (len(counts) > 1 and rel is not None and rel < cfg.forced_max_ratio) or \
-                     (per_min is not None and per_min < cfg.forced_max_per_min)
+            compared = len(counts) > 1 and rel is not None
+            if (compared and rel < cfg.forced_max_ratio) or \
+                    (per_min is not None and per_min < cfg.forced_max_per_min):
+                forced = True
+            elif compared:
+                forced = False
+            # else: a lone track with a normal rate. Being "100% of the fullest" says nothing
+            # about it (busy forced subtitles run past 2/min), so flags/name decide.
         if s.sdh_ratio is not None:
             reasons.append(f"{s.sdh_ratio:.0%} SDH-like")
             sdh = s.sdh_ratio >= cfg.sdh_min_ratio

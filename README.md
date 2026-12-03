@@ -207,7 +207,8 @@ with **English** names following the Plex / Jellyfin conventions (the MKV title 
 - **Commentary** audio tracks (flag or name) are only used as the main audio when there is no other one.
 - **Forced and SDH subtitles** are detected from their **content**, not their (often wrong) names and flags:
   - *forced*: very few events compared with the other subtitle track of the same language, or fewer than 2 per minute
-    when it is alone;
+    when it is alone (a lone track above that rate keeps what its flags/name say, since there is nothing to compare it
+    with);
   - *SDH*: at least 2 % of the events contain sound descriptions (`[MUSIC]`, `(laughs)`, `(rires)`), music notes
     (`♪`) or speaker labels (`MICHAEL:`). Regular subtitles score about 0 %, while some SDH tracks have only a few
     sound cues per episode (3 % on a real series).
