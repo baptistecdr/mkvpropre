@@ -7,7 +7,7 @@ import pytest
 
 from mkvpropre.config import PROFILE, VO, Kind, Slot, Variant
 from mkvpropre.model import Attachment, PROPERTY_KEYS
-from mkvpropre.plan import (ContentVerdict, Plan, TrackPlan, content_verdicts, decide_variant, detect_lang,
+from mkvpropre.plan import (ContentVerdict, Plan, TrackPlan, candidates, content_verdicts, decide_variant, detect_lang,
                             is_audio_description, is_quebec, make_plan, metadata_variant, resolve)
 from conftest import media, stats, track
 
@@ -41,16 +41,22 @@ def test_forced_by_rate_when_alone(cfg):
     assert content_verdicts([t], m, cfg)[3].forced is True
 
 
-def test_lone_normal_track_is_not_forced(cfg):
+def test_lone_normal_track_is_left_to_flags(cfg):
     t = track(3, "subtitles")
     m = media(t, content={3: stats(394, 0.0)})
-    assert content_verdicts([t], m, cfg)[3].forced is False
+    assert content_verdicts([t], m, cfg)[3].forced is None   # nothing to compare it with
+
+
+def test_lone_unflagged_track_stays_full(cfg):
+    t = track(3, "subtitles", lang="fre")
+    m = media(track(0, "video"), t, content={3: stats(394, 0.0)})
+    assert [c.forced for c in candidates(m, cfg, []) if c.kind == "subtitles"] == [False]
 
 
 def test_no_duration_only_relative_check(cfg):
     t = track(3, "subtitles")
     m = media(t, content={3: stats(5, 0.0)}, duration_ns=None)
-    assert content_verdicts([t], m, cfg)[3].forced is False
+    assert content_verdicts([t], m, cfg)[3].forced is None
 
 
 def test_sdh_threshold(cfg):
@@ -334,6 +340,19 @@ def test_french_vo_without_forced_track_has_no_subtitles(cfg):
     plan = make_plan(french_film(forced=False), replace(cfg, drop_other=True).with_original("fr"), None)
     assert plan.order == [0, 2] and by_kind(plan, Kind.SUBS) == []
     assert not any("subtitles" in w and w.startswith("no ") for w in plan.warnings)   # not missing: unwanted
+
+
+def test_french_vo_keeps_a_lone_busy_forced_track(cfg):
+    # La Bataille de Gaulle: the only subtitle track is French forced PGS, 390 events over 2h38
+    # (2.5/min, above --forced-per-min). Alone, it was "100% of fullest", classed as full French,
+    # and --drop-other-tracks removed it.
+    m = media(track(0, "video", lang="fre"), track(1, "audio", lang="fre"),
+              track(2, "subtitles", lang="fre", name="Français (forcés)", codec="S_HDMV/PGS",
+                    forced_track=True),
+              content={2: stats(390)}, duration_ns=158 * 60 * 10**9)
+    plan = make_plan(m, replace(cfg, drop_other=True).with_original("fr"), "La Bataille de Gaulle")
+    assert plan.order == [0, 1, 2] and not plan.dropped
+    assert plan.tracks[2].target["flag-forced"] == "1"
 
 
 def test_japanese_vo(cfg):
