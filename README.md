@@ -205,6 +205,7 @@ with **English** names following the Plex / Jellyfin conventions (the MKV title 
 - **Language**: from the track's language tag (`eng`, `fre`, `fra`, `fr-CA`…); when it is missing or `und`, from the
   track name (`EN`, `VO`, `FR`, `VFF`, `VFQ`, `VOSTFR`, `TRUEFRENCH`…).
 - **Commentary** audio tracks (flag or name) are only used as the main audio when there is no other one.
+- **Image subtitles** (PGS, VobSub) are preferred over a text copy (SRT, ASS…) of the same language and variant.
 - **Forced and SDH subtitles** are detected from their **content**, not their (often wrong) names and flags:
   - *forced*: very few events compared with the other subtitle track of the same language, or fewer than 2 per minute
     when it is alone (a lone track above that rate keeps what its flags/name say, since there is nothing to compare it
