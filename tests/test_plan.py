@@ -265,6 +265,32 @@ def test_sdh_fills_the_slot_when_there_is_no_plain_track(cfg):
         ("Français (SDH)", "1", "1")
 
 
+def test_pgs_wins_over_the_same_srt_subtitles(cfg):
+    """Kingdom of Heaven: each subtitle track twice, as SRT then as PGS."""
+    pgs = "S_HDMV/PGS"
+    m = media(track(0, "video"), track(1, "audio", lang="eng"), track(2, "audio", lang="fre"),
+              track(3, "subtitles", lang="fre", name="FR Forced : SRT"),
+              track(4, "subtitles", lang="fre", name="FR Full : SRT"),
+              track(5, "subtitles", lang="eng", name="ENG Full : SRT"),
+              track(6, "subtitles", lang="fre", name="FR Forced : PGS", codec=pgs),
+              track(7, "subtitles", lang="fre", name="FR Full : PGS", codec=pgs),
+              track(8, "subtitles", lang="eng", name="ENG Full : PGS", codec=pgs),
+              track(9, "subtitles", lang="eng", name="ENG Full SDH : PGS", codec=pgs),
+              content={3: stats(18, 0.0), 4: stats(1284, 0.0), 5: stats(1253, 0.0),
+                       6: stats(18), 7: stats(1285), 8: stats(966), 9: stats(1502)})
+    plan = make_plan(m, replace(cfg, drop_other=True), None)
+    assert [tp.track.id for tp in by_kind(plan, Kind.SUBS)] == [8, 7, 6]
+    assert sorted(t.id for t in plan.dropped) == [3, 4, 5, 9]
+
+
+def test_a_plain_srt_still_wins_over_an_sdh_pgs(cfg):
+    m = media(track(0, "video"), track(1, "audio", lang="eng"),
+              track(2, "subtitles", lang="eng", name="English"),
+              track(3, "subtitles", lang="eng", name="English SDH", codec="S_HDMV/PGS"),
+              content={2: stats(1200, 0.0), 3: stats(1500)})
+    assert [tp.track.id for tp in by_kind(make_plan(m, cfg, None), Kind.SUBS)] == [2]
+
+
 def test_vfq_fills_the_french_slot_when_there_is_no_vff(cfg):
     m = media(track(0, "video"), track(1, "audio", lang="eng"),
               track(2, "audio", lang="fre", ietf="fr-CA", name="VFQ"))

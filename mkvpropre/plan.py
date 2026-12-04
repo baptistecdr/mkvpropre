@@ -22,6 +22,8 @@ COMMENTARY_NAME_RE = re.compile(r"comment", re.I)
 QUEBEC_NAME_RE = re.compile(r"\b(ca|vfq|qu[ée]b[ée]c(ois)?|canad\w*|qc)\b", re.I)
 # Audio description (narration for the visually impaired)
 AD_NAME_RE = re.compile(r"\b(ad|audio[ -]?descri\w*|descri\w*[ -]audio|visually[ -]impaired|malvoyants?)\b", re.I)
+# Image subtitles (PGS, VobSub, DVB): the disc's own rendering, preferred over a text copy (SRT...)
+IMAGE_SUB_CODECS = frozenset({"S_HDMV/PGS", "S_VOBSUB", "S_DVBSUB"})
 
 
 def is_quebec(track: Track) -> bool:
@@ -180,8 +182,11 @@ class Candidate:
 
 
 def rank(c: Candidate) -> tuple:
-    """Lower is better: the plain track first, then its variants, then the richest audio, then file order."""
-    return (c.commentary, c.ad, c.quebec, c.sdh, -int(c.track.props.get("audio_channels") or 0), c.track.id)
+    """Lower is better: the plain track first, then its variants, then image subtitles over text ones
+    (PGS over SRT), then the richest audio, then file order."""
+    text_sub = c.kind == "subtitles" and c.track.codec not in IMAGE_SUB_CODECS
+    return (c.commentary, c.ad, c.quebec, c.sdh, text_sub, -int(c.track.props.get("audio_channels") or 0),
+            c.track.id)
 
 
 def matches(c: Candidate, slot: Slot, lang: str) -> bool:
