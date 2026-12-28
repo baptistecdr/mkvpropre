@@ -56,13 +56,17 @@ def process(path: Path, cfg: Config, title: str | None, dry: bool, source: str =
     for warning in plan.warnings:
         log.warning("   ! %s", warning)
 
+    if plan.needs_remux or plan.propedit_args():
+        log.info("   result:")
+        for line in plan.summary():
+            log.info("     %s", line)
+
     changed = False
     if plan.needs_remux:
-        current = [t.id for t in media.tracks]
         what = "reordering"
         if plan.dropped:
             what += f" and removing {', '.join(f'#{t.id}' for t in plan.dropped)}"
-        log.info("   %s: tracks %s -> %s (lossless remux)", what, current, plan.order)
+        log.info("   %s (lossless remux)", what)
         if dry:
             media = media.reordered(plan.order)
         else:

@@ -557,3 +557,26 @@ def test_is_quebec(props, name, expected):
 ])
 def test_is_audio_description(name, flags, expected):
     assert is_audio_description(track(1, "audio", lang="fre", name=name, **flags)) is expected
+
+
+# --- Summary -----------------------------------------------------------------------------
+
+def test_summary_lists_the_resulting_tracks(cfg, user_file):
+    assert make_plan(user_file, cfg, "Pilot").summary() == [
+        "Video     - en - Pilot",
+        "Audio     - en - Anglais",
+        "Audio     - fr - Français",
+        "Subtitles - en - Anglais",
+        "Subtitles - fr - Français",
+    ]
+
+
+def test_summary_leaves_out_dropped_tracks(cfg):
+    plan = make_plan(full_house(), replace(cfg, drop_other=True), "Film")
+    assert len(plan.summary()) == len(plan.order)
+    assert not any("SDH" in line for line in plan.summary())
+
+
+def test_summary_of_names_left_as_is(cfg):
+    plan = make_plan(media(track(0, "video", name="Bad\x1b[2J"), track(1, "video")), cfg, None)
+    assert plan.summary() == ["Video - en - Bad?[2J", "Video - en - (no name)"]
