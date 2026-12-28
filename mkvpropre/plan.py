@@ -46,6 +46,10 @@ class TrackPlan:
     def changes(self) -> dict[str, str]:
         return {k: v for k, v in self.target.items() if not same_text(self.track.current(k), v)}
 
+    def result(self, prop: str) -> str:
+        """Value of a property once the plan is applied."""
+        return self.target.get(prop, self.track.current(prop))
+
 
 def same_text(a: str, b: str) -> bool:
     # NFC: on macOS, mkvpropedit stores "ç" decomposed (c + combining cedilla).
@@ -69,6 +73,18 @@ class Plan:
     def needs_remux(self) -> bool:
         """Tracks to reorder or to remove: both need a (lossless) mkvmerge remux."""
         return self.order != [t.id for t in self.media.tracks]
+
+    def summary(self) -> list[str]:
+        """The resulting tracks, in order, one 'Audio - en - Anglais' line each (columns aligned)."""
+        rows = []
+        for tp in self.tracks:
+            lang = tp.result("language-ietf") or tp.result("language") or "und"
+            # A name left as is comes straight from the file: no control characters in the terminal
+            name = "".join(ch if ch.isprintable() else "?" for ch in tp.result("name"))
+            rows.append((tp.track.type.capitalize(), lang, name or "(no name)"))
+        kind_width = max((len(kind) for kind, _, _ in rows), default=0)
+        lang_width = max((len(lang) for _, lang, _ in rows), default=0)
+        return [f"{kind:<{kind_width}} - {lang:<{lang_width}} - {name}" for kind, lang, name in rows]
 
     def propedit_args(self) -> list[str]:
         """Only what differs from the file; empty = nothing to do."""

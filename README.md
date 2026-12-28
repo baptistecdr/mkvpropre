@@ -39,6 +39,19 @@ mkvpropre --dry-run "/media/raid/downloads/My Wife And Kids.2001.INTEGRALE.MULTI
 mkvpropre "/media/raid/downloads/My Wife And Kids.2001.INTEGRALE.MULTI.1080p.WEB.H265-FTMVHD"
 ```
 
+For each file to change, the resulting tracks are listed in their final order, with their language and name:
+
+```
+   result:
+     Video     - en - Pilot
+     Audio     - en - Anglais
+     Audio     - fr - Français
+     Subtitles - en - Anglais
+     Subtitles - fr - Français
+     Subtitles - fr - Français (forcés)
+   reordering and removing #2, #6, #7 (lossless remux)
+```
+
 Everything is lossless: tracks are only reordered (a `mkvmerge` remux, no re-encoding), all other changes are made in
 place with `mkvpropedit`, and a file that is already clean is not touched at all.
 
